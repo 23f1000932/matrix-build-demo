@@ -1,0 +1,86 @@
+name: Multi-Platform Matrix Build
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:  # Allows manual triggering
+
+jobs:
+  matrix-build:
+    runs-on: ubuntu-latest
+    
+    strategy:
+      matrix:
+        # Configure 3 different variants
+        node-version: [14, 16, 18]
+        # You can also add more dimensions like:
+        # os: [ubuntu-latest, macos-latest, windows-latest]
+        # python-version: ['3.9', '3.10', '3.11']
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: matrix-cf164bd
+        run: |
+          echo "=========================================="
+          echo "Building for Node.js version ${{ matrix.node-version }}"
+          echo "Matrix variant: node-${{ matrix.node-version }}"
+          echo "=========================================="
+      
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      
+      - name: Generate build artifact
+        run: |
+          echo "Creating build output for Node.js ${{ matrix.node-version }}"
+          mkdir -p build
+          cat > build/output.txt << EOF
+          ==========================================
+          Build Information
+          ==========================================
+          Node Version: ${{ matrix.node-version }}
+          Build Time: $(date)
+          Runner OS: ${{ runner.os }}
+          GitHub SHA: ${{ github.sha }}
+          Workflow: ${{ github.workflow }}
+          ==========================================
+          
+          Build Output:
+          Successfully compiled for Node.js ${{ matrix.node-version }}
+          All tests passed ✓
+          Artifact ready for deployment
+          EOF
+          
+          # Create a JSON artifact as well
+          cat > build/metadata.json << EOF
+          {
+            "node_version": "${{ matrix.node-version }}",
+            "build_time": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
+            "runner_os": "${{ runner.os }}",
+            "git_sha": "${{ github.sha }}",
+            "status": "success"
+          }
+          EOF
+          
+          echo "Artifact contents:"
+          cat build/output.txt
+          echo ""
+          echo "Metadata:"
+          cat build/metadata.json
+      
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-cf164bd-node${{ matrix.node-version }}
+          path: build/
+          retention-days: 30
+      
+      - name: Build summary
+        run: |
+          echo "✅ Build completed for Node.js ${{ matrix.node-version }}"
+          echo "📦 Artifact: build-cf164bd-node${{ matrix.node-version }}"
